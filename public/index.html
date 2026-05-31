@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>玻璃退火应力松弛模拟</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>🔬 玻璃退火应力松弛模拟</h1>
+            <p class="subtitle">Viscoelastic &amp; Structural Relaxation Model</p>
+        </header>
+
+        <div class="main-content">
+            <aside class="control-panel">
+                <section class="panel-section">
+                    <h3>工艺参数</h3>
+                    <div class="param-group">
+                        <label>退火温度 <span id="annealingTempVal">550</span> °C</label>
+                        <input type="range" id="annealingTemp" min="450" max="700" value="550" step="5">
+                    </div>
+                    <div class="param-group">
+                        <label>冷却速率 <span id="coolingRateVal">10.0</span> °C/min</label>
+                        <input type="range" id="coolingRate" min="0.5" max="30" value="10" step="0.5">
+                    </div>
+                    <div class="param-group">
+                        <label>保温时间 <span id="holdingTimeVal">300</span> s</label>
+                        <input type="range" id="holdingTime" min="60" max="1200" value="300" step="30">
+                    </div>
+                    <div class="param-group">
+                        <label>玻璃板厚度 <span id="glassThicknessVal">10</span> mm</label>
+                        <input type="range" id="glassThickness" min="3" max="25" value="10" step="1">
+                    </div>
+                    <div class="param-group">
+                        <label>质量等级</label>
+                        <select id="qualityLevel" class="form-input">
+                            <option value="precision">精密级</option>
+                            <option value="high">高级</option>
+                            <option value="standard" selected>标准级</option>
+                            <option value="general">普通级</option>
+                        </select>
+                    </div>
+                </section>
+
+                <section class="panel-section">
+                    <h3>智能优化</h3>
+                    <div class="btn-group">
+                        <button id="btnOptimize" class="btn btn-purple">✨ 自动优化</button>
+                        <button id="btnSuggest" class="btn btn-cyan">💡 工艺建议</button>
+                        <button id="btnEvaluate" class="btn btn-orange">📊 合格判定</button>
+                    </div>
+                    <div id="optimizeResult" class="optimize-result" style="display:none; margin-top:12px;"></div>
+                </section>
+
+                <section class="panel-section">
+                    <h3>动画控制</h3>
+                    <div class="btn-group">
+                        <button id="btnStart" class="btn btn-primary">▶ 开始</button>
+                        <button id="btnPause" class="btn btn-warning" disabled>⏸ 暂停</button>
+                        <button id="btnReset" class="btn btn-danger">⟲ 重置</button>
+                    </div>
+                    <div class="progress-container" style="margin-top:12px;">
+                        <div class="progress-label">
+                            <span>模拟进度</span>
+                            <span id="progressText">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                    </div>
+                    <div class="param-group" style="margin-top:12px;">
+                        <label>模拟速度 <span id="simSpeedVal">300</span>x</label>
+                        <input type="range" id="simSpeed" min="10" max="1000" value="300" step="10">
+                    </div>
+                </section>
+
+                <section class="panel-section">
+                    <h3>数据管理</h3>
+                    <div class="btn-group">
+                        <button id="btnSave" class="btn btn-success">💾 保存快照</button>
+                        <button id="btnLoad" class="btn btn-info">📂 加载记录</button>
+                        <button id="btnProfileEditor" class="btn btn-indigo">📈 曲线编辑</button>
+                    </div>
+                </section>
+
+                <section class="panel-section">
+                    <h3>实时状态</h3>
+                    <div class="status-grid">
+                        <div class="status-item">
+                            <span class="status-label">模拟时间</span>
+                            <span class="status-value" id="statusTime">0.0 s</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">表面温度</span>
+                            <span class="status-value" id="statusSurfT">25.0 °C</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">中心温度</span>
+                            <span class="status-value" id="statusCenterT">25.0 °C</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">温度梯度</span>
+                            <span class="status-value" id="statusTempGrad">0.0 °C/mm</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">平均假想温度</span>
+                            <span class="status-value" id="statusAvgTf">25.0 °C</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">最大应力</span>
+                            <span class="status-value" id="statusMaxStress">0.00 MPa</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">表面应力</span>
+                            <span class="status-value" id="statusSurfStress">0.00 MPa</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">中心应力</span>
+                            <span class="status-value" id="statusCenterStress">0.00 MPa</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">应力梯度</span>
+                            <span class="status-value" id="statusStressGrad">0.0 MPa/mm</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">光程差 (OPD)</span>
+                            <span class="status-value" id="statusOPD">0.0 nm</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">峰值应力</span>
+                            <span class="status-value" id="statusPeakStress">0.00 MPa</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">粘弹松弛时间</span>
+                            <span class="status-value" id="statusRelaxTau">-- s</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">结构松弛时间</span>
+                            <span class="status-value" id="statusStructTau">-- s</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">阶段</span>
+                            <span class="status-value" id="statusPhase">就绪</span>
+                        </div>
+                    </div>
+                </section>
+            </aside>
+
+            <main class="canvas-area">
+                <div class="canvas-container">
+                    <div class="canvas-wrapper">
+                        <h3>温度场分布</h3>
+                        <canvas id="tempCanvas" width="500" height="220"></canvas>
+                        <div class="color-bar" id="tempColorBar"></div>
+                    </div>
+                    <div class="canvas-wrapper">
+                        <h3>应力分布</h3>
+                        <canvas id="stressCanvas" width="500" height="220"></canvas>
+                        <div class="color-bar" id="stressColorBar"></div>
+                    </div>
+                    <div class="canvas-wrapper">
+                        <h3>双折射图案 (偏光镜视图)</h3>
+                        <canvas id="birefCanvas" width="500" height="220"></canvas>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="loadModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>加载保存的记录</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body" id="loadList"></div>
+        </div>
+    </div>
+
+    <div id="saveModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>保存模拟快照</h3>
+                <button class="modal-close" id="saveModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>记录名称</label>
+                    <input type="text" id="saveName" placeholder="输入名称..." class="form-input">
+                </div>
+                <button id="btnSaveConfirm" class="btn btn-primary" style="width:100%;margin-top:12px;">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="profileEditorModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3>📈 温度工艺曲线编辑器</h3>
+                <button class="modal-close" id="profileEditorClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="editor-toolbar">
+                    <button id="btnAddPoint" class="btn btn-success btn-sm">➕ 添加节点</button>
+                    <button id="btnDeletePoint" class="btn btn-danger btn-sm">🗑️ 删除选中</button>
+                    <button id="btnResetProfile" class="btn btn-warning btn-sm">↺ 重置曲线</button>
+                    <button id="btnApplyProfile" class="btn btn-primary btn-sm" style="margin-left:auto;">✓ 应用到模拟</button>
+                </div>
+                <div class="profile-canvas-container">
+                    <canvas id="profileCanvas" width="700" height="350"></canvas>
+                </div>
+                <div class="profile-info">
+                    <div class="info-item">
+                        <span class="info-label">选中节点:</span>
+                        <span id="selectedPointInfo">无</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">节点数量:</span>
+                        <span id="pointCount">5</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">总时间:</span>
+                        <span id="totalTime">1800 s</span>
+                    </div>
+                </div>
+                <div class="profile-edit-form" id="pointEditForm" style="display:none;">
+                    <div class="form-group form-inline">
+                        <label>时间 (s)</label>
+                        <input type="number" id="editPointTime" class="form-input form-input-sm">
+                    </div>
+                    <div class="form-group form-inline">
+                        <label>温度 (°C)</label>
+                        <input type="number" id="editPointTemp" class="form-input form-input-sm">
+                    </div>
+                    <button id="btnUpdatePoint" class="btn btn-primary btn-sm" style="margin-left:12px;">更新</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
